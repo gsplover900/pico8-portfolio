@@ -128,11 +128,18 @@
       font-size: 0.9rem;
     }
 
-    /* Replace the placeholder inside .game-embed with your game's iframe, e.g.:
-       <iframe src="YOUR_GAME_URL" title="Game title" allowfullscreen></iframe>
-       Add this CSS to make the iframe fill the embed area:
-       .game-embed iframe { width: 100%; min-height: 320px; border: 0; }
-    */
+    .frame {
+      width: 100%;
+      max-width: 621px;
+      margin-top: 20px;
+    }
+
+    .frame iframe {
+      width: 100%;
+      min-height: 513px;
+      border: 0;
+      display: block;
+    }
 
     footer {
       padding: 24px 0;
@@ -163,15 +170,8 @@
         padding: 18px;
       }
 
-      .frame {
-        width: 100%;
-        max-width: 621px;
-      }
       .frame iframe {
-        width: 100%;
-        aspect-ratio: 621 / 513;
-        border: 0;
-        display: block;
+        min-height: 420px;
       }
 
       .game-embed {
@@ -184,7 +184,7 @@
   <header class="hero">
     <div class="container">
       <p class="eyebrow">Game developer &amp; designer</p>
-      <h1>Your Name</h1>
+      <h1>Christopher Davis</h1>
       <p class="intro">
         Hi, I make playful worlds and small games with big ideas. Here are a few
         projects I’ve been working on—take a look and give them a play.
@@ -204,14 +204,16 @@
             alt="Screenshot of Starfall, showing a spaceship flying through a starry sky"
           >
           <div class="card-content">
-            <h3>Starfall</h3>
+            <h3>Lexaloffle BBS Game</h3>
             <p class="description">
-              Pilot a tiny ship through a shifting galaxy in this relaxing
-              arcade adventure.
+              Play this PICO-8 game directly from the Lexaloffle BBS.
             </p>
-            <div class="game-embed" aria-label="Starfall game embed area">
-              <p>Your embedded game goes here.</p>
-              <!-- Replace this placeholder with your game's iframe or embed code. -->
+            <div class="frame">
+              <iframe
+                src="https://www.lexaloffle.com/bbs/?tid=160602"
+                title="Lexaloffle BBS Game"
+                allowfullscreen
+              ></iframe>
             </div>
           </div>
         </article>
@@ -257,7 +259,7 @@
   </main>
 
   <footer>
-    <div class="container">© 2025 Your Name</div>
+    <div class="container">© 2025 Christopher Davis</div>
   </footer>
 </body>
 </html>
