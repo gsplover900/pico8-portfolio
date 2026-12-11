@@ -110,39 +110,29 @@
     }
 
     .game-embed {
+      display: grid;
+      min-height: 220px;
       margin-top: 20px;
-      border: 1px solid var(--border);
+      padding: 20px;
+      place-items: center;
+      border: 1px dashed rgba(255, 255, 255, 0.2);
       border-radius: 10px;
-      overflow: hidden;
-      background: #000;
-    }
-
-    #embers-edge {
-      display: block;
-      width: 100%;
-      aspect-ratio: 1;
-      image-rendering: pixelated;
-      touch-action: none;
-    }
-
-    .game-controls {
-      display: flex;
-      gap: 8px;
-      padding: 10px;
-      border-top: 1px solid var(--border);
       background: #12131a;
+      color: var(--muted);
+      text-align: center;
     }
 
-    .game-controls button {
-      min-width: 44px;
-      min-height: 44px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface-light);
-      color: var(--text);
-      font: 700 0.78rem system-ui, sans-serif;
-      touch-action: none;
+    .game-embed p {
+      max-width: 280px;
+      margin: 0;
+      font-size: 0.9rem;
     }
+
+    /* Replace the placeholder inside .game-embed with your game's iframe, e.g.:
+       <iframe src="YOUR_GAME_URL" title="Game title" allowfullscreen></iframe>
+       Add this CSS to make the iframe fill the embed area:
+       .game-embed iframe { width: 100%; min-height: 320px; border: 0; }
+    */
 
     footer {
       padding: 24px 0;
@@ -229,23 +219,17 @@
         <article class="game-card">
           <img
             class="screenshot"
-            src="Screenshot%202026-11-18%20at%207.39.49%E2%80%AFPM.png"
-            alt="Screenshot of Ember's Edge"
+            src="images/mosslight-screenshot.jpg"
+            alt="Screenshot of Mosslight, showing a character exploring a green forest"
           >
           <div class="card-content">
-            <h3>Ember's Edge</h3>
+            <h3>Mosslight</h3>
             <p class="description">
-              Cross a collapsing edge, fight patrolling enemies, and reach the
-              flag in this PICO-8 adventure.
+              Explore a quiet forest, solve little puzzles, and help bring its
+              hidden paths back to life.
             </p>
-            <div class="game-embed" aria-label="Ember's Edge playable game">
-              <canvas id="embers-edge" width="128" height="128" aria-label="Ember's Edge game canvas"></canvas>
-              <div class="game-controls" aria-label="Game controls">
-                <button type="button" data-key="left" aria-label="Move left">←</button>
-                <button type="button" data-key="right" aria-label="Move right">→</button>
-                <button type="button" data-key="jump" aria-label="Jump">Z / Jump</button>
-                <button type="button" data-key="fire" aria-label="Fire">X / Fire</button>
-              </div>
+            <div class="frame">
+             <iframe src="https://www.lexaloffle.com/bbs/widget.php?pid=nujenozopu" allowfullscreen width="621" height="513" style="border:none; overflow:hidden"></iframe>
             </div>
           </div>
         </article>
@@ -275,436 +259,5 @@
   <footer>
     <div class="container">© 2025 Your Name</div>
   </footer>
-
-  <script>
-    (() => {
-      const canvas = document.getElementById("embers-edge");
-      const ctx = canvas.getContext("2d");
-      ctx.imageSmoothingEnabled = false;
-
-      const colors = [
-        "#000000", "#1d2b53", "#7e2553", "#008751", "#ab5236", "#5f574f",
-        "#c2c3c7", "#fff1e8", "#ff004d", "#ffa300", "#ffec27", "#00e436",
-        "#29adff", "#83769c", "#ff77a8", "#ffccaa"
-      ];
-      const keys = { left: false, right: false, jump: false, fire: false, melee: false };
-      const pressed = { jump: false, fire: false, melee: false };
-      let gfx = null, map = [], gff = [], gameState = "title";
-      let player, enemies, fireballs, drops, cam = 0, invulnerable = 0, mp = 3;
-      let shootAnim = 0, meleeAnim = 0, fireCooldown = 0, meleeCooldown = 0;
-
-      function reset() {
-        player = { x: 64, y: 40, vx: 0, vy: 0, grounded: false, hp: 3, flip: false, frame: 0, anim: 0 };
-        enemies = [
-          { x: 120, y: 88, vx: 0.7, min: 96, max: 176, hp: 2, flip: false, frame: 0 },
-          { x: 240, y: 88, vx: 0.85, min: 210, max: 310, hp: 2, flip: false, frame: 0 }
-        ];
-        fireballs = [];
-        drops = [];
-        cam = 0;
-        invulnerable = 0;
-        mp = 3;
-        shootAnim = 0;
-        meleeAnim = 0;
-        fireCooldown = 0;
-        meleeCooldown = 0;
-      }
-
-      function getSection(text, name, endName) {
-        const start = text.indexOf(name);
-        if (start < 0) return "";
-        const from = text.indexOf("\n", start) + 1;
-        const end = endName ? text.indexOf(endName, from) : text.length;
-        return text.slice(from, end < 0 ? text.length : end).trim();
-      }
-
-      async function loadCartridge() {
-        try {
-          const text = await fetch("embersedge.p8", { cache: "no-cache" }).then(r => r.text());
-          parseGfx(getSection(text, "__gfx__", "__gff__"));
-          parseGff(getSection(text, "__gff__", "__map__"));
-          parseMap(getSection(text, "__map__", "__sfx__"));
-        } catch (error) {
-          gfx = null;
-          map = [];
-        }
-        reset();
-        requestAnimationFrame(loop);
-      }
-
-      function parseGfx(section) {
-        const lines = section.split(/\r?\n/).slice(0, 128);
-        gfx = lines.map(line => line.trim());
-      }
-
-      function parseGff(section) {
-        gff = section.replace(/\s/g, "").slice(0, 128).split("").map(v => parseInt(v, 16) || 0);
-      }
-
-      function parseMap(section) {
-        const lines = section.split(/\r?\n/).filter(Boolean).slice(0, 16);
-        map = lines.map(line => {
-          const clean = line.trim();
-          const row = [];
-          for (let i = 0; i < 128; i++) row.push(parseInt(clean.slice(i * 2, i * 2 + 2), 16) || 0);
-          return row;
-        });
-      }
-
-      function drawSprite(id, x, y, flip = false) {
-        if (!gfx) {
-          ctx.fillStyle = id === 56 ? "#ffec27" : "#fff1e8";
-          ctx.fillRect(Math.round(x), Math.round(y), 8, 8);
-          return;
-        }
-        const sx = (id % 16) * 8;
-        const sy = Math.floor(id / 16) * 8;
-        for (let py = 0; py < 8; py++) {
-          for (let px = 0; px < 8; px++) {
-            const line = gfx[sy + py];
-            if (!line) continue;
-            const nibble = parseInt(line[flip ? (sx + 7 - px) : (sx + px)], 16);
-            if (nibble && nibble !== 0) {
-              ctx.fillStyle = colors[nibble];
-              ctx.fillRect(Math.round(x + px), Math.round(y + py), 1, 1);
-            }
-          }
-        }
-      }
-
-      function tileAt(tx, ty) {
-        if (tx < 0 || tx >= 128 || ty < 0 || ty >= 16) return 0;
-        return map[ty] ? (map[ty][tx] || 0) : 0;
-      }
-
-      function solidTile(id) {
-        if (id === 0) return false;
-        if (gff.length && (gff[id] & 1) !== 0) return true;
-        return id >= 48 && id <= 51;
-      }
-
-      function solidAt(px, py) {
-        const tx = Math.floor(px / 8);
-        const ty = Math.floor(py / 8);
-        return solidTile(tileAt(tx, ty));
-      }
-
-      function boxSolid(x, y) {
-        return solidAt(x + 1, y + 1) || solidAt(x + 6, y + 1) ||
-          solidAt(x + 1, y + 6) || solidAt(x + 6, y + 6);
-      }
-
-      function groundBelow(x, y) {
-        return solidAt(x + 1, y + 8) || solidAt(x + 6, y + 8);
-      }
-
-      function overlaps(ax, ay, aw, ah, bx, by, bw, bh) {
-        return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-      }
-
-      function startGame() {
-        reset();
-        gameState = "playing";
-      }
-
-      function update() {
-        if (gameState === "title") {
-          if (pressed.jump || pressed.fire) startGame();
-          return;
-        }
-        if (gameState !== "playing") {
-          if (pressed.jump || pressed.fire) startGame();
-          return;
-        }
-
-        player.vx = 0;
-        if (keys.left) { player.vx = -1.5; player.flip = true; }
-        if (keys.right) { player.vx = 1.5; player.flip = false; }
-        if (pressed.jump && player.grounded) {
-          player.vy = -4.2;
-          player.grounded = false;
-        }
-        if (pressed.fire && fireCooldown <= 0 && mp > 0) {
-          fireballs.push({
-            x: player.x + (player.flip ? -4 : 6),
-            y: player.y + 1,
-            vx: player.flip ? -3.2 : 3.2,
-            start: player.x
-          });
-          mp--;
-          fireCooldown = 18;
-          shootAnim = 6;
-        }
-        if (pressed.melee && meleeCooldown <= 0) {
-          meleeCooldown = 15;
-          meleeAnim = 6;
-          const hx = player.flip ? player.x - 8 : player.x + 8;
-          for (let i = enemies.length - 1; i >= 0; i--) {
-            const e = enemies[i];
-            if (overlaps(hx, player.y, 8, 8, e.x + 1, e.y + 1, 6, 6)) {
-              e.hp--;
-              e.x = Math.max(e.min, Math.min(e.max, e.x + (player.flip ? -4 : 4)));
-              if (e.hp <= 0) {
-                if (Math.random() < 0.25) drops.push({ x: e.x, y: e.y });
-                enemies.splice(i, 1);
-              }
-            }
-          }
-        }
-
-        player.vy = Math.min(player.vy + 0.25, 4.5);
-        const nx = Math.max(0, Math.min(1016, player.x + player.vx));
-        if (!boxSolid(nx, player.y)) player.x = nx;
-
-        const ny = player.y + player.vy;
-        if (ny >= 120) {
-          player.y = 120;
-          player.vy = 0;
-        } else if (ny < 0) {
-          player.y = 0;
-          player.vy = 0;
-        } else if (player.vy > 0) {
-          let footY = Math.floor((ny + 7) / 8) * 8;
-          if (solidAt(player.x + 1, ny + 7) || solidAt(player.x + 6, ny + 7)) {
-            player.y = footY - 8;
-            player.vy = 0;
-          } else {
-            player.y = ny;
-          }
-        } else if (boxSolid(player.x, ny)) {
-          player.vy = 0;
-        } else {
-          player.y = ny;
-        }
-
-        player.grounded = player.y >= 120 || groundBelow(player.x, player.y);
-        if (player.grounded && player.vy > 0) player.vy = 0;
-        if (invulnerable > 0) invulnerable--;
-        if (shootAnim > 0) shootAnim--;
-        if (meleeAnim > 0) meleeAnim--;
-        if (fireCooldown > 0) fireCooldown--;
-        if (meleeCooldown > 0) meleeCooldown--;
-
-        for (const p of [[player.x + 1, player.y + 1], [player.x + 6, player.y + 1],
-          [player.x + 1, player.y + 6], [player.x + 6, player.y + 6]]) {
-          if (tileAt(Math.floor(p[0] / 8), Math.floor(p[1] / 8)) === 56) {
-            gameState = "win";
-            return;
-          }
-        }
-
-        if (player.y > 104 && invulnerable === 0) {
-          player.hp = Math.max(0, player.hp - 1);
-          invulnerable = 30;
-          if (player.hp <= 0) gameState = "dead";
-          else {
-            player.x = Math.max(8, cam + 16);
-            player.y = 40;
-            player.vy = 0;
-          }
-        }
-
-        for (let i = fireballs.length - 1; i >= 0; i--) {
-          const f = fireballs[i];
-          f.x += f.vx;
-          if (Math.abs(f.x - f.start) > 88 || boxSolid(f.x, f.y)) {
-            fireballs.splice(i, 1);
-            continue;
-          }
-          for (let j = enemies.length - 1; j >= 0; j--) {
-            const e = enemies[j];
-            if (overlaps(f.x, f.y, 5, 5, e.x + 1, e.y + 1, 6, 6)) {
-              e.hp--;
-              if (e.hp <= 0) {
-                if (Math.random() < 0.25) drops.push({ x: e.x, y: e.y });
-                enemies.splice(j, 1);
-              }
-              fireballs.splice(i, 1);
-              break;
-            }
-          }
-        }
-
-        for (let i = drops.length - 1; i >= 0; i--) {
-          const d = drops[i];
-          if (Math.abs(player.x - d.x) < 8 && Math.abs(player.y - d.y) < 8) {
-            mp = Math.min(3, mp + 1);
-            drops.splice(i, 1);
-          }
-        }
-
-        for (const e of enemies) {
-          const nx = e.x + e.vx;
-          if (nx < e.min || nx > e.max || boxSolid(nx, e.y) || !groundBelow(nx, e.y)) {
-            e.vx = -e.vx;
-            e.flip = e.vx < 0;
-          } else {
-            e.x = nx;
-          }
-          if (overlaps(player.x + 1, player.y + 1, 6, 6, e.x + 1, e.y + 1, 6, 6) && invulnerable === 0) {
-            player.hp--;
-            invulnerable = 30;
-            if (player.hp <= 0) gameState = "dead";
-          }
-        }
-
-        if (!player.grounded) {
-          player.anim = 0;
-        } else if (player.vx !== 0) {
-          player.anim++;
-          if (player.anim >= 6) {
-            player.anim = 0;
-            player.frame = (player.frame % 4) + 1;
-          }
-        } else {
-          player.anim = 0;
-          player.frame = 0;
-        }
-
-        const maxCam = Math.max(0, 1024 - 128);
-        const target = Math.max(0, Math.min(maxCam, player.x - 64 + 4));
-        cam += (target - cam) * 0.15;
-      }
-
-      function rect(x, y, w, h, color) {
-        ctx.fillStyle = colors[color];
-        ctx.fillRect(Math.round(x), Math.round(y), w, h);
-      }
-
-      function text(message, x, y, color) {
-        ctx.fillStyle = colors[color];
-        ctx.font = "5px monospace";
-        ctx.textBaseline = "top";
-        ctx.fillText(message, x, y);
-      }
-
-      function draw() {
-        ctx.fillStyle = colors[1];
-        ctx.fillRect(0, 0, 128, 128);
-
-        if (gameState === "title") {
-          if (map.length) {
-            ctx.save();
-            ctx.translate(-Math.floor(cam), 0);
-            drawMap();
-            ctx.restore();
-          }
-          rect(14, 34, 101, 61, 0);
-          ctx.strokeStyle = colors[7];
-          ctx.strokeRect(14.5, 34.5, 100, 60);
-          text("EMBER'S EDGE", 38, 44, 7);
-          drawSprite(1, 60, 56);
-          if (Math.floor(Date.now() / 500) % 2 === 0) text("PRESS Z OR X", 35, 72, 8);
-          text("Z:JUMP  X:FIRE", 33, 84, 6);
-          return;
-        }
-
-        ctx.save();
-        ctx.translate(-Math.floor(cam), 0);
-        drawMap();
-        for (const e of enemies) drawSprite(e.vx >= 0 ? 8 : 7, e.x, e.y, e.flip);
-        for (const d of drops) drawSprite(59, d.x, d.y);
-        for (const f of fireballs) {
-          ctx.fillStyle = colors[9];
-          ctx.fillRect(Math.round(f.x), Math.round(f.y + 2), 5, 3);
-          ctx.fillStyle = colors[10];
-          ctx.fillRect(Math.round(f.x + 1), Math.round(f.y + 3), 3, 1);
-        }
-        if (meleeAnim > 0) drawSprite(5, player.flip ? player.x - 8 : player.x + 8, player.y, player.flip);
-        if (invulnerable === 0 || invulnerable % 4 < 2) {
-          let sprite = shootAnim > 0 ? 14 : (!player.grounded ? 2 : (player.frame ? [1, 1, 2, 3, 4][player.frame] : 1));
-          drawSprite(sprite, player.x, player.y, player.flip);
-        }
-        ctx.restore();
-
-        rect(76, 10, 48, 7, 1);
-        rect(77, 11, Math.floor(46 * mp / 3), 5, 13);
-        ctx.strokeStyle = colors[7];
-        ctx.strokeRect(76.5, 10.5, 47, 6);
-        text("MP " + mp, 76, 3, 7);
-        for (let i = 0; i < 3; i++) drawSprite(i < player.hp ? 6 : 16, 2 + i * 9, 2);
-
-        if (gameState === "dead" || gameState === "win") {
-          rect(16, 42, 97, 45, 0);
-          ctx.strokeStyle = colors[gameState === "dead" ? 8 : 11];
-          ctx.strokeRect(16.5, 42.5, 96, 44);
-          text(gameState === "dead" ? "YOU DIED" : "YOU WIN!", 45, 51, gameState === "dead" ? 8 : 11);
-          text("PRESS Z OR X", 38, 65, 7);
-          text("TO " + (gameState === "dead" ? "RESTART" : "PLAY AGAIN"), 38, 74, 6);
-        }
-      }
-
-      function drawMap() {
-        if (!map.length) {
-          rect(0, 112, 1024, 16, 12);
-          rect(0, 120, 1024, 8, 1);
-          return;
-        }
-        for (let ty = 0; ty < 16; ty++) {
-          for (let tx = 0; tx < 128; tx++) {
-            const id = tileAt(tx, ty);
-            if (id) drawSprite(id, tx * 8, ty * 8);
-          }
-        }
-      }
-
-      let last = performance.now();
-      function loop(now) {
-        if (now - last >= 16) {
-          update();
-          draw();
-          pressed.jump = false;
-          pressed.fire = false;
-          pressed.melee = false;
-          last = now;
-        }
-        requestAnimationFrame(loop);
-      }
-
-      const keyMap = {
-        ArrowLeft: "left", KeyA: "left",
-        ArrowRight: "right", KeyD: "right",
-        KeyZ: "jump", KeyO: "jump", Enter: "jump",
-        KeyX: "fire", ArrowDown: "melee"
-      };
-      window.addEventListener("keydown", event => {
-        const key = keyMap[event.code];
-        if (!key) return;
-        event.preventEvent?.();
-        event.preventDefault();
-        keys[key] = true;
-        if (key === "jump") pressed.jump = true;
-        if (key === "fire") pressed.fire = true;
-        if (key === "melee") pressed.melee = true;
-      });
-      window.addEventListener("keyup", event => {
-        const key = keyMap[event.code];
-        if (!key) return;
-        event.preventDefault();
-        keys[key] = false;
-      });
-
-      document.querySelectorAll("[data-key]").forEach(button => {
-        const key = button.dataset.key;
-        const down = event => {
-          event.preventDefault();
-          keys[key] = true;
-          if (key === "jump") pressed.jump = true;
-          if (key === "fire") pressed.fire = true;
-          if (key === "melee") pressed.melee = true;
-        };
-        const up = event => {
-          event.preventDefault();
-          keys[key] = false;
-        };
-        button.addEventListener("pointerdown", down);
-        button.addEventListener("pointerup", up);
-        button.addEventListener("pointercancel", up);
-        button.addEventListener("pointerleave", up);
-      });
-
-      loadCartridge();
-    })();
-  </script>
 </body>
 </html>
